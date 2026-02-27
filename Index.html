@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MeuDinheiro">
+<meta name="theme-color" content="#0f0f13">
+<meta name="description" content="Controle seus gastos, cartões e cofrinhos">
+<title>MeuDinheiro</title>
+<link rel="manifest" id="manifestLink">
+<link rel="apple-touch-icon" id="appleIcon">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0f0f13; --surface:#17171d; --surface2:#1e1e27;
+  --border:rgba(255,255,255,0.07); --text:#f0eff5; --muted:#6b6a7d;
+  --green:#3be8a0; --green-dim:rgba(59,232,160,0.12);
+  --red:#ff5e7a;   --red-dim:rgba(255,94,122,0.12);
+  --blue:#5b8ff9;  --blue-dim:rgba(91,143,249,0.12);
+  --amber:#ffc542; --amber-dim:rgba(255,197,66,0.12);
+  --purple:#b97cf3;--purple-dim:rgba(185,124,243,0.12);
+  --teal:#2de0c4;  --teal-dim:rgba(45,224,196,0.12);
+  --radius:16px; --font:'Sora',sans-serif; --mono:'DM Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;display:flex;justify-content:center;padding:0 0 80px}
+.app{width:100%;max-width:430px;display:flex;flex-direction:column}
+
+/* ── NAV ── */
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:50}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px 10px;cursor:pointer;border:none;background:none;font-family:var(--font);color:var(--muted);font-size:0.58rem;font-weight:600;letter-spacing:0.3px;text-transform:uppercase;transition:color 0.2s;position:relative}
+.nav-item.active{color:var(--text)}
+.nav-item.active::after{content:'';position:absolute;top:0;left:20%;right:20%;height:2px;background:var(--green);border-radius:0 0 4px 4px}
+.nav-icon{font-size:1.25rem;line-height:1}
+
+/* ── PAGES ── */
+.page{display:none;flex-direction:column;gap:20px;padding:20px 16px}
+.page.active{display:flex}
+
+/* ── SHARED ── */
+.header{display:flex;justify-content:space-between;align-items:center;padding:8px 0 0}
+.header h1{font-size:1.1rem;font-weight:600;letter-spacing:-0.3px}
+.month-selector{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:var(--font);font-size:0.75rem;font-weight:500;padding:6px 28px 6px 12px;border-radius:50px;cursor:pointer;outline:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b6a7d' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px}
+.section-title{font-size:0.76rem;font-weight:600;color:var(--muted);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:16px}
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.section-header .section-title{margin-bottom:0}
+.empty-state{text-align:center;padding:30px 0;color:var(--muted);font-size:0.84rem}
+.empty-state .empty-icon{font-size:2.4rem;margin-bottom:10px}
+
+/* ── BALANCE CARD ── */
+.balance-card{background:linear-gradient(135deg,#1a1a24,#1d1d2a);border:1px solid var(--border);border-radius:24px;padding:24px 24px 20px;position:relative;overflow:hidden}
+.balance-card::before{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;background:radial-gradient(circle,rgba(59,232,160,0.07),transparent 70%);pointer-events:none}
+.balance-label{font-size:0.7rem;font-weight:500;color:var(--muted);letter-spacing:0.8px;text-transform:uppercase}
+.balance-amount{font-family:var(--mono);font-size:2.1rem;font-weight:500;letter-spacing:-1px;margin:5px 0 16px}
+.balance-amount.negative{color:var(--red)}
+.balance-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:rgba(255,255,255,0.04);border-radius:12px;padding:11px 13px;border:1px solid var(--border)}
+.stat-label{font-size:0.64rem;color:var(--muted);margin-bottom:3px}
+.stat-value{font-family:var(--mono);font-size:0.88rem;font-weight:500}
+.stat-value.in{color:var(--green)}.stat-value.out{color:var(--red)}.stat-value.earn{color:var(--teal)}.stat-value.card{color:var(--amber)}
+
+/* ── HOME MINI WIDGETS ── */
+.home-widgets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.home-widget{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;cursor:pointer;transition:all .2s}
+.home-widget:hover{border-color:rgba(255,255,255,0.14);transform:translateY(-1px)}
+.hw-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.hw-icon{font-size:1.2rem}
+.hw-arrow{font-size:.8rem;color:var(--muted)}
+.hw-label{font-size:.64rem;font-weight:600;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px}
+.hw-val{font-family:var(--mono);font-size:1rem;font-weight:600}
+.hw-sub{font-size:.66rem;color:var(--muted);margin-top:2px}
+.hw-green{color:var(--teal)}.hw-amber{color:var(--amber)}
+
+/* ── ACTIONS ── */
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{padding:14px;border-radius:var(--radius);border:none;font-family:var(--font);font-size:0.83rem;font-weight:600;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:7px}
+.btn-income{background:var(--green);color:#0a2118}.btn-income:hover{background:#5ef0b4;transform:translateY(-1px)}
+.btn-expense{background:var(--red);color:#1f0009}.btn-expense:hover{background:#ff7a90;transform:translateY(-1px)}
+.btn-blue{background:var(--blue);color:#050d1f}.btn-blue:hover{background:#7aaafb;transform:translateY(-1px)}
+.btn-teal{background:var(--teal);color:#001a17}.btn-teal:hover{background:#5aebd8;transform:translateY(-1px)}
+.btn-full{grid-column:1/-1}
+
+/* ── DONUT ── */
+.chart-wrap{display:flex;align-items:center;gap:20px}
+canvas#donut{width:130px!important;height:130px!important;flex-shrink:0}
+.legend{flex:1;display:flex;flex-direction:column;gap:8px}
+.legend-item{display:flex;align-items:center;justify-content:space-between}
+.legend-left{display:flex;align-items:center;gap:8px}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.legend-name{font-size:0.78rem;color:var(--muted)}
+.legend-pct{font-family:var(--mono);font-size:0.78rem;font-weight:500}
+
+/* ── FILTER TABS ── */
+.filter-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.filter-tab{padding:5px 11px;border-radius:50px;font-size:0.7rem;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:var(--font);transition:all .2s}
+.filter-tab.active{background:var(--surface2);color:var(--text);border-color:rgba(255,255,255,.15)}
+
+/* ── TX LIST ── */
+.tx-list{display:flex;flex-direction:column;gap:8px}
+.tx-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface2);border-radius:12px;border:1px solid var(--border);transition:border-color .2s;animation:slideIn .3s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.tx-item:hover{border-color:rgba(255,255,255,.12)}
+.tx-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.tx-info{flex:1;min-width:0}
+.tx-name{font-size:.84rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-meta{font-size:.68rem;color:var(--muted);margin-top:2px}
+.tx-right{text-align:right;flex-shrink:0}
+.tx-amount{font-family:var(--mono);font-size:.86rem;font-weight:500}
+.tx-amount.in{color:var(--green)}.tx-amount.out{color:var(--red)}
+.tx-delete{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px 6px;border-radius:6px;transition:all .15s;margin-left:4px;line-height:1}
+.tx-delete:hover{color:var(--red);background:var(--red-dim)}
+
+/* ══════════════════════════
+   CREDIT CARDS
+══════════════════════════ */
+.cc-slider{display:flex;gap:14px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.cc-slider::-webkit-scrollbar{display:none}
+.cc-card{flex-shrink:0;width:270px;height:158px;border-radius:20px;padding:18px 20px 16px;position:relative;overflow:hidden;cursor:pointer;transition:transform .2s,box-shadow .2s;border:2.5px solid transparent}
+.cc-card.selected{border-color:rgba(255,255,255,.3);transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.cc-card:not(.selected):hover{transform:translateY(-2px)}
+.cc-card::before{content:'';position:absolute;top:-50px;right:-50px;width:160px;height:160px;background:radial-gradient(circle,rgba(255,255,255,.12),transparent 70%);pointer-events:none}
+.cc-bank{font-size:.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.85}
+.cc-number{font-family:var(--mono);font-size:.82rem;letter-spacing:3px;margin-top:20px;opacity:.65}
+.cc-footer{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px}
+.cc-holder{font-size:.68rem;font-weight:600;opacity:.75;text-transform:uppercase;letter-spacing:.5px}
+.cc-limit-wrap{text-align:right}
+.cc-limit-label{font-size:.56rem;opacity:.6;margin-bottom:1px}
+.cc-limit-val{font-family:var(--mono);font-size:.8rem;font-weight:600}
+.cc-chip{position:absolute;top:18px;right:20px;width:28px;height:20px;background:rgba(255,255,255,.15);border-radius:4px;border:1px solid rgba(255,255,255,.2)}
+.add-card-btn{flex-shrink:0;width:145px;height:158px;border-radius:20px;border:2px dashed var(--border);background:var(--surface2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;color:var(--muted);transition:all .2s;font-family:var(--font);font-size:.76rem;font-weight:600}
+.add-card-btn:hover{border-color:rgba(255,255,255,.15);color:var(--text)}
+.add-card-btn .plus{font-size:1.8rem;line-height:1}
+.cc-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cc-stat{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:12px 8px;text-align:center}
+.cc-stat-label{font-size:.6rem;color:var(--muted);margin-bottom:5px}
+.cc-stat-val{font-family:var(--mono);font-size:.82rem;font-weight:600}
+.cc-stat-val.danger{color:var(--red)}.cc-stat-val.warn{color:var(--amber)}.cc-stat-val.safe{color:var(--green)}
+.progress-wrap{margin-top:2px}
+.progress-label{display:flex;justify-content:space-between;font-size:.68rem;color:var(--muted);margin-bottom:8px}
+.progress-bar{height:7px;background:var(--surface2);border-radius:50px;overflow:hidden}
+.progress-fill{height:100%;border-radius:50px;transition:width .5s ease,background .3s}
+
+/* ══════════════════════════
+   COFRINHO PAGE
+══════════════════════════ */
+
+/* Summary card at top of cofrinho page */
+.cofre-summary{background:linear-gradient(135deg,#0e1f1b,#111e1c);border:1px solid rgba(45,224,196,.15);border-radius:24px;padding:24px;position:relative;overflow:hidden}
+.cofre-summary::before{content:'';position:absolute;top:-60px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(45,224,196,.09),transparent 70%);pointer-events:none}
+.cofre-total-label{font-size:.7rem;font-weight:500;color:var(--muted);letter-spacing:.8px;text-transform:uppercase}
+.cofre-total-val{font-family:var(--mono);font-size:2rem;font-weight:500;letter-spacing:-1px;margin:5px 0 3px}
+.cofre-earn-today{font-size:.82rem;font-weight:600;color:var(--teal);margin-bottom:18px}
+.cofre-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cofre-stat{background:rgba(255,255,255,.04);border-radius:12px;padding:10px;border:1px solid var(--border);text-align:center}
+.cofre-stat-label{font-size:.6rem;color:var(--muted);margin-bottom:4px}
+.cofre-stat-val{font-family:var(--mono);font-size:.8rem;font-weight:600}
+
+/* Piggy bank cards grid */
+.cofre-grid{display:flex;flex-direction:column;gap:14px}
+
+.cofre-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:0;overflow:hidden;transition:all .2s;animation:slideIn .35s ease}
+.cofre-card:hover{border-color:rgba(255,255,255,.12);transform:translateY(-1px)}
+
+.cofre-card-header{padding:16px 18px 14px;display:flex;align-items:center;gap:14px;position:relative}
+.cofre-card-header::after{content:'';position:absolute;bottom:0;left:18px;right:18px;height:1px;background:var(--border)}
+.cofre-bank-icon{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;font-weight:700;color:#fff}
+.cofre-bank-info{flex:1;min-width:0}
+.cofre-bank-name{font-size:.9rem;font-weight:700;letter-spacing:-.2px}
+.cofre-bank-type{font-size:.66rem;color:var(--muted);margin-top:2px}
+.cofre-bank-rate{font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:50px;margin-left:auto;flex-shrink:0}
+
+.cofre-card-body{padding:14px 18px 16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.cofre-metric{text-align:center}
+.cofre-metric-label{font-size:.58rem;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin-bottom:4px}
+.cofre-metric-val{font-family:var(--mono);font-size:.84rem;font-weight:600}
+
+.cofre-card-footer{padding:0 18px 14px;display:flex;justify-content:space-between;align-items:center}
+.cofre-progress-wrap{flex:1;margin-right:14px}
+.cofre-progress-label{display:flex;justify-content:space-between;font-size:.6rem;color:var(--muted);margin-bottom:5px}
+.cofre-bar{height:5px;background:var(--surface2);border-radius:50px;overflow:hidden}
+.cofre-fill{height:100%;border-radius:50px;transition:width .6s ease}
+.cofre-actions-row{display:flex;gap:6px;flex-shrink:0}
+.cofre-btn-sm{padding:7px 12px;border-radius:10px;border:none;font-family:var(--font);font-size:.7rem;font-weight:700;cursor:pointer;transition:all .15s}
+.cofre-btn-sm:hover{transform:translateY(-1px)}
+
+/* Add cofre btn */
+.add-cofre-btn{background:var(--surface);border:2px dashed var(--border);border-radius:20px;padding:22px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;color:var(--muted);transition:all .2s;font-family:var(--font);font-size:.82rem;font-weight:600}
+.add-cofre-btn:hover{border-color:var(--teal);color:var(--teal)}
+.add-cofre-btn .plus{font-size:1.4rem;line-height:1}
+
+/* Bank presets grid in modal */
+.bank-preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.bank-preset{background:var(--surface2);border:1.5px solid var(--border);border-radius:12px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;transition:all .15s;font-family:var(--font)}
+.bank-preset:hover{border-color:rgba(255,255,255,.15)}
+.bank-preset.selected{border-color:var(--teal);background:var(--teal-dim)}
+.bank-preset-icon{font-size:1.3rem}
+.bank-preset-name{font-size:.62rem;font-weight:700;color:var(--muted);text-align:center}
+.bank-preset.selected .bank-preset-name{color:var(--teal)}
+
+/* Rendimentos timeline */
+.rend-timeline{display:flex;flex-direction:column;gap:8px}
+.rend-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface2);border-radius:12px;border:1px solid var(--border)}
+.rend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.rend-info{flex:1;min-width:0}
+.rend-name{font-size:.8rem;font-weight:500}
+.rend-date{font-size:.64rem;color:var(--muted);margin-top:1px}
+.rend-val{font-family:var(--mono);font-size:.82rem;font-weight:600;color:var(--teal);flex-shrink:0}
+
+/* ── MODALS ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border-radius:24px 24px 0 0;border:1px solid var(--border);border-bottom:none;padding:24px 20px 42px;width:100%;max-width:430px;transform:translateY(100%);transition:transform .3s cubic-bezier(.16,1,.3,1);max-height:92vh;overflow-y:auto}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-handle{width:40px;height:4px;background:var(--border);border-radius:50px;margin:0 auto 20px}
+.modal-title{font-size:1rem;font-weight:600;margin-bottom:20px}
+.modal-title span{font-size:1.2rem;margin-right:8px}
+.form-group{margin-bottom:16px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.form-label{font-size:.73rem;font-weight:600;color:var(--muted);letter-spacing:.5px;margin-bottom:8px;display:block}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--text);font-family:var(--font);font-size:.88rem;outline:none;transition:border-color .2s}
+.form-input:focus{border-color:rgba(255,255,255,.2)}
+.form-input::placeholder{color:var(--muted)}
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cat-btn{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;transition:all .15s;font-family:var(--font)}
+.cat-btn:hover{border-color:rgba(255,255,255,.15)}
+.cat-btn.selected{border-color:var(--green);background:var(--green-dim)}
+.cat-btn .cat-emoji{font-size:1.2rem}
+.cat-btn .cat-label{font-size:.63rem;font-weight:600;color:var(--muted)}
+.cat-btn.selected .cat-label{color:var(--green)}
+.color-grid{display:flex;gap:10px;flex-wrap:wrap}
+.color-dot{width:32px;height:32px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all .15s}
+.color-dot.selected{border-color:white;transform:scale(1.18)}
+.btn-submit{width:100%;padding:16px;border-radius:14px;border:none;font-family:var(--font);font-size:.9rem;font-weight:700;cursor:pointer;margin-top:8px;transition:all .2s}
+.btn-submit.income{background:var(--green);color:#0a2118}
+.btn-submit.expense{background:var(--red);color:#1f0009}
+.btn-submit.blue{background:var(--blue);color:#050d1f}
+.btn-submit.teal{background:var(--teal);color:#001a17}
+.btn-submit:hover{opacity:.9;transform:translateY(-1px)}
+.btn-cancel{width:100%;padding:12px;border-radius:14px;border:none;background:transparent;font-family:var(--font);font-size:.83rem;font-weight:500;color:var(--muted);cursor:pointer;margin-top:4px;transition:color .2s}
+.btn-cancel:hover{color:var(--text)}
+.btn-delete-card{width:100%;padding:12px;border-radius:14px;border:1px solid rgba(255,94,122,.25);background:transparent;font-family:var(--font);font-size:.8rem;font-weight:600;color:var(--red);cursor:pointer;margin-top:4px;transition:all .2s}
+.btn-delete-card:hover{background:var(--red-dim)}
+.info-box{background:var(--teal-dim);border:1px solid rgba(45,224,196,.2);border-radius:12px;padding:10px 13px;font-size:.7rem;color:var(--teal);margin-bottom:16px;line-height:1.5}
+
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--surface2);border:1px solid var(--border);border-radius:50px;padding:10px 20px;font-size:.8rem;font-weight:500;z-index:200;transition:transform .3s cubic-bezier(.16,1,.3,1);white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* ── PWA SAFE AREA ── */
+body{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+.bottom-nav{padding-bottom:env(safe-area-inset-bottom)}
+
+/* ── PWA INSTALL BANNER ── */
+.pwa-banner{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%) translateY(110%);
+  width:100%;max-width:430px;z-index:300;
+  background:var(--surface);border-top:1px solid var(--border);
+  padding:16px 20px calc(16px + env(safe-area-inset-bottom));
+  transition:transform .4s cubic-bezier(.16,1,.3,1);
+}
+.pwa-banner.show{transform:translateX(-50%) translateY(0)}
+.pwa-banner-inner{display:flex;align-items:center;gap:14px}
+.pwa-app-icon{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#1e2a24,#1a2420);border:1px solid rgba(45,224,196,.3);display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0}
+.pwa-text{flex:1;min-width:0}
+.pwa-title{font-size:.88rem;font-weight:700;margin-bottom:2px}
+.pwa-sub{font-size:.68rem;color:var(--muted);line-height:1.4}
+.pwa-install-btn{background:var(--teal);color:#001a17;border:none;border-radius:12px;padding:10px 16px;font-family:var(--font);font-size:.78rem;font-weight:700;cursor:pointer;flex-shrink:0;transition:all .2s}
+.pwa-install-btn:hover{background:#5aebd8}
+.pwa-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.1rem;padding:4px;line-height:1;margin-left:4px;flex-shrink:0}
+
+/* ── PWA INSTRUCTIONS MODAL ── */
+.pwa-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;z-index:400;opacity:0;pointer-events:none;transition:opacity .25s}
+.pwa-modal-overlay.open{opacity:1;pointer-events:all}
+.pwa-modal{background:var(--surface);border-radius:24px 24px 0 0;border:1px solid var(--border);border-bottom:none;padding:24px 20px calc(40px + env(safe-area-inset-bottom));width:100%;max-width:430px;transform:translateY(100%);transition:transform .3s cubic-bezier(.16,1,.3,1)}
+.pwa-modal-overlay.open .pwa-modal{transform:translateY(0)}
+.pwa-modal-handle{width:40px;height:4px;background:var(--border);border-radius:50px;margin:0 auto 22px}
+.pwa-modal-title{font-size:1.05rem;font-weight:700;margin-bottom:6px;text-align:center}
+.pwa-modal-sub{font-size:.78rem;color:var(--muted);text-align:center;margin-bottom:24px}
+.pwa-steps{display:flex;flex-direction:column;gap:14px;margin-bottom:24px}
+.pwa-step{display:flex;align-items:flex-start;gap:14px;padding:14px;background:var(--surface2);border-radius:14px;border:1px solid var(--border)}
+.pwa-step-num{width:28px;height:28px;border-radius:50%;background:var(--teal);color:#001a17;font-size:.78rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.pwa-step-text{flex:1}
+.pwa-step-title{font-size:.84rem;font-weight:600;margin-bottom:2px}
+.pwa-step-desc{font-size:.7rem;color:var(--muted);line-height:1.5}
+.pwa-step-icon{font-size:1.4rem;flex-shrink:0}
+.pwa-done-btn{width:100%;padding:16px;border-radius:14px;border:none;background:var(--teal);color:#001a17;font-family:var(--font);font-size:.9rem;font-weight:700;cursor:pointer;transition:all .2s}
+.pwa-done-btn:hover{background:#5aebd8}
+.pwa-os-tabs{display:flex;gap:8px;margin-bottom:20px}
+.pwa-os-tab{flex:1;padding:9px;border-radius:10px;border:1px solid var(--border);background:transparent;font-family:var(--font);font-size:.75rem;font-weight:600;color:var(--muted);cursor:pointer;transition:all .2s;text-align:center}
+.pwa-os-tab.active{background:var(--surface2);color:var(--text);border-color:rgba(255,255,255,.18)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ══════════ PAGE: HOME ══════════ -->
+<div class="page active" id="page-home">
+  <div class="header">
+    <span style="font-size:1.4rem">🐷</span>
+    <h1>MeuDinheiro</h1>
+    <select class="month-selector" id="monthSel" onchange="renderHome()">
+      <option value="2">Fev 2026</option><option value="1">Jan 2026</option><option value="0">Dez 2025</option>
+    </select>
+  </div>
+
+  <!-- Main balance -->
+  <div class="balance-card">
+    <div class="balance-label">Saldo do Mês</div>
+    <div class="balance-amount" id="balanceAmount">R$ 0,00</div>
+    <div class="balance-stats">
+      <div class="stat"><div class="stat-label">↑ Entradas</div><div class="stat-value in" id="totalIn">R$ 0,00</div></div>
+      <div class="stat"><div class="stat-label">↓ Saídas</div><div class="stat-value out" id="totalOut">R$ 0,00</div></div>
+      <div class="stat"><div class="stat-label">🏦 Cofrinho</div><div class="stat-value earn" id="homeCofreTotal">R$ 0,00</div></div>
+      <div class="stat"><div class="stat-label">💳 Cartões</div><div class="stat-value card" id="homeCardTotal">R$ 0,00</div></div>
+    </div>
+  </div>
+
+  <!-- Quick widgets -->
+  <div class="home-widgets">
+    <div class="home-widget" onclick="goPage('cofre')">
+      <div class="hw-header"><span class="hw-icon">🐖</span><span class="hw-arrow">›</span></div>
+      <div class="hw-label">Rendimento Hoje</div>
+      <div class="hw-val hw-green" id="homeEarnToday">+R$ 0,00</div>
+      <div class="hw-sub" id="homeCofreCount">0 cofrinhos ativos</div>
+    </div>
+    <div class="home-widget" onclick="goPage('cards')">
+      <div class="hw-header"><span class="hw-icon">💳</span><span class="hw-arrow">›</span></div>
+      <div class="hw-label">Fatura Aberta</div>
+      <div class="hw-val hw-amber" id="homeCardFatura">R$ 0,00</div>
+      <div class="hw-sub" id="homeCardCount">0 cartões</div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-income" onclick="openTxModal('income')">+ Nova Entrada</button>
+    <button class="btn btn-expense" onclick="openTxModal('expense')">− Novo Gasto</button>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Análise por Categoria</div>
+    <div class="chart-wrap"><canvas id="donut" width="130" height="130"></canvas><div class="legend" id="legend"></div></div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <div class="section-title">Histórico</div>
+      <div class="filter-tabs">
+        <button class="filter-tab active" onclick="setFilter('all',this)">Tudo</button>
+        <button class="filter-tab" onclick="setFilter('income',this)">Entrada</button>
+        <button class="filter-tab" onclick="setFilter('expense',this)">Saída</button>
+      </div>
+    </div>
+    <div class="tx-list" id="txList"></div>
+  </div>
+</div>
+
+<!-- ══════════ PAGE: CARTÕES ══════════ -->
+<div class="page" id="page-cards">
+  <div class="header">
+    <span style="font-size:1.4rem">💳</span><h1>Cartões</h1>
+    <select class="month-selector" id="cardMonthSel" onchange="renderCards()">
+      <option value="2">Fev 2026</option><option value="1">Jan 2026</option><option value="0">Dez 2025</option>
+    </select>
+  </div>
+  <div class="cc-slider" id="ccSlider"></div>
+  <div id="cardDetail" style="display:none;flex-direction:column;gap:16px">
+    <div class="cc-summary" id="ccSummary"></div>
+    <div class="card">
+      <div class="section-title">Uso do Limite</div>
+      <div class="progress-wrap">
+        <div class="progress-label"><span id="progUsed"></span><span id="progLimit"></span></div>
+        <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-blue" onclick="openCardTxModal()">+ Add Compra</button>
+      <button class="btn btn-expense" onclick="openEditCardModal()">✎ Editar</button>
+    </div>
+    <div class="card"><div class="section-title">Compras do Mês</div><div class="tx-list" id="cardTxList"></div></div>
+  </div>
+  <div id="noCardsMsg" class="empty-state"><div class="empty-icon">💳</div>Adicione um cartão para começar</div>
+</div>
+
+<!-- ══════════ PAGE: COFRINHO ══════════ -->
+<div class="page" id="page-cofre">
+  <div class="header">
+    <span style="font-size:1.4rem">🐖</span>
+    <h1>Cofrinho</h1>
+    <span style="font-size:.72rem;color:var(--teal);font-weight:600">Renda Fixa</span>
+  </div>
+
+  <!-- Total summary -->
+  <div class="cofre-summary">
+    <div class="cofre-total-label">Total Guardado</div>
+    <div class="cofre-total-val" id="cofreTotal">R$ 0,00</div>
+    <div class="cofre-earn-today" id="cofreEarnToday">+R$ 0,00 rendido hoje</div>
+    <div class="cofre-stats">
+      <div class="cofre-stat"><div class="cofre-stat-label">Rendimento Total</div><div class="cofre-stat-val" style="color:var(--teal)" id="cofreGainTotal">R$ 0</div></div>
+      <div class="cofre-stat"><div class="cofre-stat-label">Rendimento Mês</div><div class="cofre-stat-val" style="color:var(--green)" id="cofreGainMonth">R$ 0</div></div>
+      <div class="cofre-stat"><div class="cofre-stat-label">Cofrinhos</div><div class="cofre-stat-val" style="color:var(--muted)" id="cofreCount">0</div></div>
+    </div>
+  </div>
+
+  <!-- List of cofrinhos -->
+  <div class="cofre-grid" id="cofreGrid"></div>
+
+  <!-- Add button -->
+  <button class="add-cofre-btn" onclick="openAddCofreModal()">
+    <span class="plus">+</span> Adicionar Cofrinho
+  </button>
+
+  <!-- Rendimentos do mês -->
+  <div class="card" id="rendCard" style="display:none">
+    <div class="section-title">Rendimentos do Mês 📅</div>
+    <div class="rend-timeline" id="rendTimeline"></div>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-home" onclick="goPage('home')"><span class="nav-icon">🏠</span>Início</button>
+  <button class="nav-item" id="nav-cards" onclick="goPage('cards')"><span class="nav-icon">💳</span>Cartões</button>
+  <button class="nav-item" id="nav-cofre" onclick="goPage('cofre')"><span class="nav-icon">🐖</span>Cofrinho</button>
+</nav>
+
+<!-- MODAL: TX -->
+<div class="modal-overlay" id="txModal" onclick="overlayClose(event,'txModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="txModalTitle"></div>
+    <div class="form-group"><label class="form-label">DESCRIÇÃO</label><input class="form-input" id="txName" type="text" placeholder="Ex: Salário, Aluguel..."></div>
+    <div class="form-group"><label class="form-label">VALOR (R$)</label><input class="form-input" id="txAmount" type="number" placeholder="0,00" min="0" step="0.01"></div>
+    <div class="form-group"><label class="form-label">CATEGORIA</label><div class="cat-grid" id="catGrid"></div></div>
+    <button class="btn-submit" id="txSubmitBtn" onclick="submitTx()"></button>
+    <button class="btn-cancel" onclick="closeModal('txModal')">Cancelar</button>
+  </div>
+</div>
+
+<!-- MODAL: ADD/EDIT CARD -->
+<div class="modal-overlay" id="addCardModal" onclick="overlayClose(event,'addCardModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="addCardTitle"></div>
+    <div class="form-group"><label class="form-label">NOME DO BANCO / CARTÃO</label><input class="form-input" id="cardName" type="text" placeholder="Ex: Nubank, Itaú, XP..."></div>
+    <div class="form-row">
+      <div><label class="form-label">LIMITE (R$)</label><input class="form-input" id="cardLimit" type="number" placeholder="5000" min="0"></div>
+      <div><label class="form-label">VENCIMENTO (dia)</label><input class="form-input" id="cardDue" type="number" placeholder="10" min="1" max="31"></div>
+    </div>
+    <div class="form-group"><label class="form-label">COR DO CARTÃO</label><div class="color-grid" id="colorGrid"></div></div>
+    <button class="btn-submit blue" id="cardSubmitBtn" onclick="submitCard()"></button>
+    <button class="btn-delete-card" id="deleteCardBtn" style="display:none" onclick="deleteCard()">🗑 Excluir este cartão</button>
+    <button class="btn-cancel" onclick="closeModal('addCardModal')">Cancelar</button>
+  </div>
+</div>
+
+<!-- MODAL: CARD TX -->
+<div class="modal-overlay" id="cardTxModal" onclick="overlayClose(event,'cardTxModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title"><span>🛒</span>Nova Compra</div>
+    <div class="form-group"><label class="form-label">DESCRIÇÃO</label><input class="form-input" id="ctxName" type="text" placeholder="Ex: Amazon, Restaurante..."></div>
+    <div class="form-group"><label class="form-label">VALOR (R$)</label><input class="form-input" id="ctxAmount" type="number" placeholder="0,00" min="0" step="0.01"></div>
+    <div class="form-group"><label class="form-label">CATEGORIA</label><div class="cat-grid" id="ctxCatGrid"></div></div>
+    <button class="btn-submit blue" onclick="submitCardTx()">Adicionar Compra</button>
+    <button class="btn-cancel" onclick="closeModal('cardTxModal')">Cancelar</button>
+  </div>
+</div>
+
+<!-- MODAL: ADD COFRINHO -->
+<div class="modal-overlay" id="addCofreModal" onclick="overlayClose(event,'addCofreModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="addCofreTitle"><span>🐖</span>Novo Cofrinho</div>
+
+    <div class="form-group">
+      <label class="form-label">ESCOLHA O BANCO</label>
+      <div class="bank-preset-grid" id="bankPresetGrid"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">NOME DO INVESTIMENTO</label>
+      <input class="form-input" id="cofreName" type="text" placeholder="Ex: Reserva de Emergência">
+    </div>
+
+    <div class="form-row">
+      <div><label class="form-label">VALOR INVESTIDO (R$)</label><input class="form-input" id="cofreAmount" type="number" placeholder="1000" min="0" step="0.01"></div>
+      <div><label class="form-label">TAXA (% ao ano)</label><input class="form-input" id="cofreRate" type="number" placeholder="13.5" min="0" step="0.1"></div>
+    </div>
+
+    <div class="form-row">
+      <div><label class="form-label">DATA DE INÍCIO</label><input class="form-input" id="cofreStart" type="date"></div>
+      <div><label class="form-label">VENCIMENTO</label><input class="form-input" id="cofreEnd" type="date"></div>
+    </div>
+
+    <div class="info-box" id="cofreInfoBox">💡 O rendimento é calculado automaticamente com juros compostos com base na taxa anual informada.</div>
+
+    <button class="btn-submit teal" id="cofreSubmitBtn" onclick="submitCofre()">Adicionar Cofrinho</button>
+    <button class="btn-delete-card" id="deleteCofreBtn" style="display:none" onclick="deleteCofre()">🗑 Excluir este cofrinho</button>
+    <button class="btn-cancel" onclick="closeModal('addCofreModal')">Cancelar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- PWA INSTALL BANNER -->
+<div class="pwa-banner" id="pwaBanner">
+  <div class="pwa-banner-inner">
+    <div class="pwa-app-icon">🐷</div>
+    <div class="pwa-text">
+      <div class="pwa-title">Instalar MeuDinheiro</div>
+      <div class="pwa-sub">Adicione à tela inicial e use offline!</div>
+    </div>
+    <button class="pwa-install-btn" onclick="showInstallInstructions()">Instalar</button>
+    <button class="pwa-close" onclick="dismissBanner()">✕</button>
+  </div>
+</div>
+
+<!-- PWA INSTRUCTIONS MODAL -->
+<div class="pwa-modal-overlay" id="pwaModal" onclick="if(event.target.id==='pwaModal')closePwaModal()">
+  <div class="pwa-modal">
+    <div class="pwa-modal-handle"></div>
+    <div class="pwa-modal-title">📲 Instalar no Celular</div>
+    <div class="pwa-modal-sub">Siga os passos para adicionar o app à sua tela inicial</div>
+    <div class="pwa-os-tabs">
+      <button class="pwa-os-tab active" id="tabIOS" onclick="switchOS('ios')">🍎 iPhone</button>
+      <button class="pwa-os-tab" id="tabAndroid" onclick="switchOS('android')">🤖 Android</button>
+    </div>
+    <div id="stepsIOS" class="pwa-steps">
+      <div class="pwa-step"><div class="pwa-step-num">1</div><div class="pwa-step-text"><div class="pwa-step-title">Abra no Safari</div><div class="pwa-step-desc">Este app deve ser aberto no <strong>Safari</strong>. Se estiver em outro browser, copie o link e cole no Safari.</div></div><div class="pwa-step-icon">🧭</div></div>
+      <div class="pwa-step"><div class="pwa-step-num">2</div><div class="pwa-step-text"><div class="pwa-step-title">Toque em "Compartilhar" ⬆️</div><div class="pwa-step-desc">Toque no ícone de compartilhar (quadrado com seta) na barra inferior do Safari.</div></div><div class="pwa-step-icon">⬆️</div></div>
+      <div class="pwa-step"><div class="pwa-step-num">3</div><div class="pwa-step-text"><div class="pwa-step-title">Adicionar à Tela de Início</div><div class="pwa-step-desc">Role o menu e toque em <strong>"Adicionar à Tela de Início"</strong>. Confirme com "Adicionar".</div></div><div class="pwa-step-icon">📱</div></div>
+      <div class="pwa-step"><div class="pwa-step-num">4</div><div class="pwa-step-text"><div class="pwa-step-title">Pronto! 🎉</div><div class="pwa-step-desc">O ícone 🐷 <strong>MeuDinheiro</strong> aparece na tela inicial. Abre como app nativo e funciona offline!</div></div><div class="pwa-step-icon">✅</div></div>
+    </div>
+    <div id="stepsAndroid" class="pwa-steps" style="display:none">
+      <div class="pwa-step"><div class="pwa-step-num">1</div><div class="pwa-step-text"><div class="pwa-step-title">Abra no Google Chrome</div><div class="pwa-step-desc">Use o <strong>Google Chrome</strong> no Android para melhor suporte a instalação de PWA.</div></div><div class="pwa-step-icon">🌐</div></div>
+      <div class="pwa-step"><div class="pwa-step-num">2</div><div class="pwa-step-text"><div class="pwa-step-title">Menu ⋮ → "Adicionar à tela inicial"</div><div class="pwa-step-desc">Toque nos <strong>3 pontos ⋮</strong> no canto superior direito e toque em <strong>"Adicionar à tela inicial"</strong>.</div></div><div class="pwa-step-icon">⋮</div></div>
+      <div class="pwa-step"><div class="pwa-step-num">3</div><div class="pwa-step-text"><div class="pwa-step-title">Confirmar instalação</div><div class="pwa-step-desc">Toque em <strong>"Instalar"</strong> na janela que aparecer. O Chrome pode mostrar um banner automático de instalação.</div></div><div class="pwa-step-icon">📲</div></div>
+      <div class="pwa-step"><div class="pwa-step-num">4</div><div class="pwa-step-text"><div class="pwa-step-title">Pronto! 🎉</div><div class="pwa-step-desc">🐷 <strong>MeuDinheiro</strong> aparece na gaveta e tela inicial. Sem barra de navegador, funciona offline!</div></div><div class="pwa-step-icon">✅</div></div>
+    </div>
+    <button class="pwa-done-btn" onclick="closePwaModal()">Entendi, vou instalar agora! 🚀</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+//  CONSTANTS
+// ════════════════════════════════════════
+const CATS_EXPENSE=[
+  {id:'moradia',emoji:'🏠',label:'Moradia',color:'#5b8ff9'},
+  {id:'alimentacao',emoji:'🍔',label:'Alimentação',color:'#ffc542'},
+  {id:'transporte',emoji:'🚗',label:'Transporte',color:'#ff8c5a'},
+  {id:'saude',emoji:'💊',label:'Saúde',color:'#3be8a0'},
+  {id:'lazer',emoji:'🎮',label:'Lazer',color:'#b97cf3'},
+  {id:'outros',emoji:'📦',label:'Outros',color:'#ff5e7a'},
+];
+const CATS_INCOME=[
+  {id:'salario',emoji:'💼',label:'Salário',color:'#3be8a0'},
+  {id:'freelance',emoji:'💻',label:'Freelance',color:'#5b8ff9'},
+  {id:'investimento',emoji:'📈',label:'Investimento',color:'#ffc542'},
+  {id:'outros',emoji:'💰',label:'Outros',color:'#b97cf3'},
+];
+const CARD_COLORS=[
+  {id:'purple',g:'linear-gradient(135deg,#667eea,#764ba2)'},
+  {id:'ocean',g:'linear-gradient(135deg,#1a73e8,#0f4c75)'},
+  {id:'dark',g:'linear-gradient(135deg,#1a1a2e,#16213e)'},
+  {id:'teal',g:'linear-gradient(135deg,#11998e,#38ef7d)'},
+  {id:'sunset',g:'linear-gradient(135deg,#f7971e,#ffd200)'},
+  {id:'rose',g:'linear-gradient(135deg,#f953c6,#b91d73)'},
+  {id:'slate',g:'linear-gradient(135deg,#2c3e50,#4ca1af)'},
+  {id:'ember',g:'linear-gradient(135deg,#ff416c,#ff4b2b)'},
+];
+
+// Bank presets for cofrinhos
+const BANK_PRESETS = [
+  {id:'nubank',   name:'Nubank',      emoji:'🟣', bg:'#8A05BE', accent:'#b97cf3', defaultRate:13.5, type:'CDB 100% CDI'},
+  {id:'picpay',   name:'PicPay',      emoji:'💚', bg:'#21c25e', accent:'#3be8a0', defaultRate:13.0, type:'CDB 100% CDI'},
+  {id:'inter',    name:'Banco Inter', emoji:'🟠', bg:'#e35f23', accent:'#ffc542', defaultRate:14.0, type:'CDB 110% CDI'},
+  {id:'c6',       name:'C6 Bank',     emoji:'⬛', bg:'#2d2d2d', accent:'#aaaaaa', defaultRate:13.0, type:'CDB 100% CDI'},
+  {id:'neon',     name:'Neon',        emoji:'🔵', bg:'#0d47a1', accent:'#5b8ff9', defaultRate:13.5, type:'CDB 100% CDI'},
+  {id:'xp',       name:'XP Invest',   emoji:'📊', bg:'#1a1a2e', accent:'#ffc542', defaultRate:13.0, type:'CDB 100% CDI'},
+  {id:'pagbank',  name:'PagBank',     emoji:'🟡', bg:'#f5a623', accent:'#ffc542', defaultRate:12.5, type:'CDB 100% CDI'},
+  {id:'mercadopago',name:'Mercado Pago',emoji:'💛',bg:'#f5e642',accent:'#ffc542',defaultRate:13.0,type:'CDB 100% CDI'},
+  {id:'btg',      name:'BTG Pactual', emoji:'🔷', bg:'#003399', accent:'#5b8ff9', defaultRate:14.5, type:'CDB 115% CDI'},
+  {id:'itau',     name:'Itaú',        emoji:'🟠', bg:'#ff6600', accent:'#ff8c5a', defaultRate:12.0, type:'CDB 95% CDI'},
+  {id:'bradesco', name:'Bradesco',     emoji:'🔴', bg:'#cc0000', accent:'#ff5e7a', defaultRate:12.0, type:'CDB 95% CDI'},
+  {id:'outro',    name:'Outro',        emoji:'🏦', bg:'#3d3d4f', accent:'#6b6a7d', defaultRate:13.0, type:'Renda Fixa'},
+];
+
+// ════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════
+let transactions = JSON.parse(localStorage.getItem('md_txs')    || '[]');
+let creditCards  = JSON.parse(localStorage.getItem('md_cards')  || '[]');
+let cardTxs      = JSON.parse(localStorage.getItem('md_ctxs')   || '[]');
+let cofrinhos    = JSON.parse(localStorage.getItem('md_cofre')  || '[]');
+
+// Demo data
+if(!transactions.length){
+  const now=new Date(),m=now.getMonth(),y=now.getFullYear();
+  transactions=[
+    {id:1,type:'income', name:'Salário',        amount:4500, cat:'salario',    date:new Date(y,m,1).toISOString()},
+    {id:2,type:'expense',name:'Aluguel',         amount:1200, cat:'moradia',    date:new Date(y,m,5).toISOString()},
+    {id:3,type:'expense',name:'Supermercado',    amount:380,  cat:'alimentacao',date:new Date(y,m,8).toISOString()},
+    {id:4,type:'expense',name:'Netflix',         amount:55.90,cat:'lazer',      date:new Date(y,m,10).toISOString()},
+    {id:5,type:'expense',name:'Uber',            amount:45,   cat:'transporte', date:new Date(y,m,12).toISOString()},
+    {id:6,type:'income', name:'Freelance Design',amount:800,  cat:'freelance',  date:new Date(y,m,15).toISOString()},
+  ];saveTxs();
+}
+if(!creditCards.length){
+  creditCards=[{id:'c1',name:'Nubank',limit:5000,due:10,color:'purple'},{id:'c2',name:'Itaú Visa',limit:8000,due:20,color:'ocean'}];
+  saveCards();
+}
+if(!cardTxs.length){
+  const now=new Date(),m=now.getMonth(),y=now.getFullYear();
+  cardTxs=[
+    {id:'ct1',cardId:'c1',name:'Amazon',      amount:349.90,cat:'outros',      date:new Date(y,m,3).toISOString()},
+    {id:'ct2',cardId:'c1',name:'iFood',       amount:67.50, cat:'alimentacao', date:new Date(y,m,7).toISOString()},
+    {id:'ct3',cardId:'c1',name:'Spotify',     amount:21.90, cat:'lazer',       date:new Date(y,m,10).toISOString()},
+    {id:'ct4',cardId:'c2',name:'Posto Shell', amount:180,   cat:'transporte',  date:new Date(y,m,4).toISOString()},
+    {id:'ct5',cardId:'c2',name:'Farmácia',    amount:95,    cat:'saude',       date:new Date(y,m,9).toISOString()},
+    {id:'ct6',cardId:'c2',name:'Restaurante', amount:145,   cat:'alimentacao', date:new Date(y,m,14).toISOString()},
+  ];saveCtxs();
+}
+if(!cofrinhos.length){
+  cofrinhos=[
+    {id:'cf1',bank:'nubank',   name:'Reserva de Emergência', amount:5000, rate:13.5,start:'2025-03-01',end:'2026-03-01'},
+    {id:'cf2',bank:'inter',    name:'Férias 2026',           amount:2500, rate:14.0,start:'2025-06-15',end:'2026-06-15'},
+    {id:'cf3',bank:'picpay',   name:'Poupança Extra',        amount:1800, rate:13.0,start:'2025-09-01',end:'2026-09-01'},
+    {id:'cf4',bank:'btg',      name:'CDB BTG 115% CDI',      amount:10000,rate:14.5,start:'2025-01-10',end:'2027-01-10'},
+  ];saveCofre();
+}
+
+// ════════════════════════════════════════
+//  SAVES
+// ════════════════════════════════════════
+function saveTxs()  {localStorage.setItem('md_txs',   JSON.stringify(transactions));}
+function saveCards(){localStorage.setItem('md_cards', JSON.stringify(creditCards));}
+function saveCtxs() {localStorage.setItem('md_ctxs',  JSON.stringify(cardTxs));}
+function saveCofre(){localStorage.setItem('md_cofre', JSON.stringify(cofrinhos));}
+
+// ════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════
+function fmt(v){return'R$ '+v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function fmtC(v){if(v>=1e6)return'R$ '+(v/1e6).toFixed(2)+'M';if(v>=1e3)return'R$ '+(v/1e3).toFixed(1)+'k';return fmt(v);}
+function fmtPct(v){return(v>=0?'+':'')+v.toFixed(2)+'%';}
+
+function monthOffset(selId){
+  const sel=parseInt(document.getElementById(selId).value);
+  const now=new Date();
+  const map={2:now.getMonth(),1:now.getMonth()-1,0:now.getMonth()-2};
+  return((map[sel]%12)+12)%12;
+}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600);}
+function openModal(id) {document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function overlayClose(e,id){if(e.target.id===id)closeModal(id);}
+function cardGrad(id){const c=CARD_COLORS.find(x=>x.id===id);return c?c.g:CARD_COLORS[0].g;}
+function getBank(id){return BANK_PRESETS.find(b=>b.id===id)||BANK_PRESETS[BANK_PRESETS.length-1];}
+
+// Compound interest calculation
+function calcCofre(c){
+  const start=new Date(c.start), now=new Date();
+  const yearsTotal=(new Date(c.end)-new Date(c.start))/(365.25*24*3600*1000);
+  const yearsElapsed=Math.max(0,(now-start)/(365.25*24*3600*1000));
+  const curVal=c.amount*Math.pow(1+(c.rate/100),yearsElapsed);
+  const endVal=c.amount*Math.pow(1+(c.rate/100),yearsTotal);
+  const gainTotal=curVal-c.amount;
+  const gainPct=(curVal/c.amount-1)*100;
+
+  // Daily yield = current * ( (1+r)^(1/365) - 1 )
+  const dailyYield=curVal*((Math.pow(1+(c.rate/100),1/365))-1);
+
+  // Monthly yield (from start of current month)
+  const startOfMonth=new Date(now.getFullYear(),now.getMonth(),1);
+  const daysInMonth=(now-startOfMonth)/(24*3600*1000);
+  const valStartMonth=c.amount*Math.pow(1+(c.rate/100),Math.max(0,(startOfMonth-start)/(365.25*24*3600*1000)));
+  const gainMonth=curVal-valStartMonth;
+
+  // Progress toward end date
+  const progress=Math.min(100,(yearsElapsed/yearsTotal)*100);
+
+  // Days remaining
+  const daysLeft=Math.max(0,Math.round((new Date(c.end)-now)/(24*3600*1000)));
+
+  return{curVal,gainTotal,gainPct,gainMonth,dailyYield,endVal,progress,daysLeft};
+}
+
+// ════════════════════════════════════════
+//  NAV
+// ════════════════════════════════════════
+function goPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.getElementById('nav-'+p).classList.add('active');
+  window.scrollTo(0,0);
+  if(p==='home')  renderHome();
+  if(p==='cards') renderCards();
+  if(p==='cofre') renderCofre();
+}
+
+// ════════════════════════════════════════
+//  HOME
+// ════════════════════════════════════════
+let txFilter='all', txCatSel=null;
+
+function renderHome(){
+  const m=monthOffset('monthSel');
+  const txs=transactions.filter(t=>new Date(t.date).getMonth()===m);
+  const inc=txs.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const exp=txs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const bal=inc-exp;
+  const bEl=document.getElementById('balanceAmount');
+  bEl.textContent=fmt(bal);bEl.className='balance-amount'+(bal<0?' negative':'');
+  document.getElementById('totalIn').textContent=fmt(inc);
+  document.getElementById('totalOut').textContent=fmt(exp);
+
+  // Cofrinho summary on home
+  const cofreTot=cofrinhos.reduce((s,c)=>s+calcCofre(c).curVal,0);
+  const earnToday=cofrinhos.reduce((s,c)=>s+calcCofre(c).dailyYield,0);
+  document.getElementById('homeCofreTotal').textContent=fmtC(cofreTot);
+  document.getElementById('homeEarnToday').textContent='+'+fmt(earnToday);
+  document.getElementById('homeCofreCount').textContent=cofrinhos.length+' cofrinhos ativos';
+
+  // Card fatura summary
+  const nowMonth=new Date().getMonth();
+  const cardFatura=cardTxs.filter(t=>new Date(t.date).getMonth()===nowMonth).reduce((s,t)=>s+t.amount,0);
+  document.getElementById('homeCardTotal').textContent=fmtC(cardFatura);
+  document.getElementById('homeCardFatura').textContent=fmt(cardFatura);
+  document.getElementById('homeCardCount').textContent=creditCards.length+' cartões';
+
+  renderDonut(txs);
+  renderTxList(txs);
+}
+
+function renderDonut(txs){
+  const exps=txs.filter(t=>t.type==='expense');
+  const total=exps.reduce((s,t)=>s+t.amount,0);
+  const catMap={};exps.forEach(t=>{catMap[t.cat]=(catMap[t.cat]||0)+t.amount;});
+  const data=CATS_EXPENSE.map(c=>({...c,val:catMap[c.id]||0})).filter(c=>c.val>0);
+  const cv=document.getElementById('donut'),ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  if(!data.length){
+    ctx.beginPath();ctx.arc(65,65,48,0,Math.PI*2);ctx.lineWidth=22;ctx.strokeStyle='rgba(255,255,255,.05)';ctx.stroke();
+    document.getElementById('legend').innerHTML='<div style="color:var(--muted);font-size:.78rem">Sem gastos no período</div>';return;
+  }
+  let a=-Math.PI/2;
+  data.forEach(d=>{const sl=(d.val/total)*Math.PI*2-.04;ctx.beginPath();ctx.arc(65,65,48,a,a+sl);ctx.lineWidth=22;ctx.lineCap='round';ctx.strokeStyle=d.color;ctx.stroke();a+=sl+.04;});
+  document.getElementById('legend').innerHTML=data.map(d=>`<div class="legend-item"><div class="legend-left"><div class="legend-dot" style="background:${d.color}"></div><span class="legend-name">${d.label}</span></div><span class="legend-pct" style="color:${d.color}">${((d.val/total)*100).toFixed(0)}%</span></div>`).join('');
+}
+
+function renderTxList(txs){
+  let list=txFilter==='all'?txs:txs.filter(t=>t.type===txFilter);
+  list=[...list].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const el=document.getElementById('txList');
+  if(!list.length){el.innerHTML=`<div class="empty-state"><div class="empty-icon">🔍</div>Nenhuma transação</div>`;return;}
+  el.innerHTML=list.map(t=>{
+    const cats=t.type==='income'?CATS_INCOME:CATS_EXPENSE;
+    const cat=cats.find(c=>c.id===t.cat)||{emoji:'💰',color:'#3be8a0',label:t.cat};
+    const ds=new Date(t.date).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});
+    return`<div class="tx-item"><div class="tx-icon" style="background:${cat.color}22">${cat.emoji}</div><div class="tx-info"><div class="tx-name">${t.name}</div><div class="tx-meta">${ds} · ${cat.label}</div></div><div class="tx-right"><div class="tx-amount ${t.type==='income'?'in':'out'}">${t.type==='income'?'+':'-'}${fmt(t.amount)}</div></div><button class="tx-delete" onclick="deleteTx(${t.id})">✕</button></div>`;
+  }).join('');
+}
+
+function setFilter(f,el){txFilter=f;document.querySelectorAll('.filter-tab').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderHome();}
+function deleteTx(id){transactions=transactions.filter(t=>t.id!==id);saveTxs();renderHome();showToast('Transação removida');}
+
+let txType='expense';
+function openTxModal(type){
+  txType=type;txCatSel=null;
+  document.getElementById('txName').value='';document.getElementById('txAmount').value='';
+  const isI=type==='income';
+  document.getElementById('txModalTitle').innerHTML=`<span>${isI?'💚':'🔴'}</span>${isI?'Nova Entrada':'Novo Gasto'}`;
+  document.getElementById('txSubmitBtn').textContent=isI?'Adicionar Entrada':'Adicionar Gasto';
+  document.getElementById('txSubmitBtn').className=`btn-submit ${isI?'income':'expense'}`;
+  const cats=isI?CATS_INCOME:CATS_EXPENSE;
+  document.getElementById('catGrid').innerHTML=cats.map(c=>`<div class="cat-btn" id="tc_${c.id}" onclick="pickTxCat('${c.id}')"><span class="cat-emoji">${c.emoji}</span><span class="cat-label">${c.label}</span></div>`).join('');
+  openModal('txModal');setTimeout(()=>document.getElementById('txName').focus(),380);
+}
+function pickTxCat(id){txCatSel=id;document.querySelectorAll('#catGrid .cat-btn').forEach(b=>b.classList.remove('selected'));document.getElementById('tc_'+id)?.classList.add('selected');}
+function submitTx(){
+  const name=document.getElementById('txName').value.trim();
+  const amount=parseFloat(document.getElementById('txAmount').value);
+  if(!name){showToast('⚠️ Informe uma descrição');return;}
+  if(!amount||amount<=0){showToast('⚠️ Informe um valor válido');return;}
+  if(!txCatSel){showToast('⚠️ Selecione uma categoria');return;}
+  transactions.push({id:Date.now(),type:txType,name,amount,cat:txCatSel,date:new Date().toISOString()});
+  saveTxs();closeModal('txModal');renderHome();
+  showToast(txType==='income'?'✅ Entrada adicionada!':'✅ Gasto adicionado!');
+}
+
+// ════════════════════════════════════════
+//  CARDS
+// ════════════════════════════════════════
+let selectedCardId=null,editingCardId=null,pickedColor=CARD_COLORS[0].id,ctxCatSel=null;
+
+function renderCards(){
+  const slider=document.getElementById('ccSlider');
+  if(!creditCards.length){slider.innerHTML=`<button class="add-card-btn" onclick="openAddCardModal()"><span class="plus">＋</span>Adicionar Cartão</button>`;document.getElementById('cardDetail').style.display='none';document.getElementById('noCardsMsg').style.display='block';return;}
+  document.getElementById('noCardsMsg').style.display='none';
+  if(!selectedCardId||!creditCards.find(c=>c.id===selectedCardId))selectedCardId=creditCards[0].id;
+  slider.innerHTML=creditCards.map(card=>{
+    const last='•••• '+String(Math.abs(parseInt(card.id.replace(/\D/g,''))||0)).padStart(4,'0').slice(-4);
+    return`<div class="cc-card ${selectedCardId===card.id?'selected':''}" style="background:${cardGrad(card.color)};color:#fff" onclick="selectCard('${card.id}')"><div class="cc-chip"></div><div class="cc-bank">${card.name}</div><div class="cc-number">${last}</div><div class="cc-footer"><div class="cc-holder">Meu Cartão</div><div class="cc-limit-wrap"><div class="cc-limit-label">Limite</div><div class="cc-limit-val">${fmt(card.limit)}</div></div></div></div>`;
+  }).join('')+`<button class="add-card-btn" onclick="openAddCardModal()"><span class="plus">＋</span>Adicionar Cartão</button>`;
+  renderCardDetail();
+}
+function selectCard(id){selectedCardId=id;renderCards();}
+function renderCardDetail(){
+  document.getElementById('cardDetail').style.display='flex';
+  const card=creditCards.find(c=>c.id===selectedCardId);if(!card)return;
+  const m=monthOffset('cardMonthSel');
+  const myTx=cardTxs.filter(t=>t.cardId===selectedCardId&&new Date(t.date).getMonth()===m);
+  const used=myTx.reduce((s,t)=>s+t.amount,0);
+  const pct=Math.min((used/card.limit)*100,100);
+  const avail=Math.max(card.limit-used,0);
+  const diff=card.due-new Date().getDate();
+  const dueText=diff<0?`Venceu há ${Math.abs(diff)}d`:diff===0?'Vence hoje':`Vence em ${diff}d`;
+  document.getElementById('ccSummary').innerHTML=`<div class="cc-stat"><div class="cc-stat-label">Gasto no Mês</div><div class="cc-stat-val danger">${fmt(used)}</div></div><div class="cc-stat"><div class="cc-stat-label">Disponível</div><div class="cc-stat-val safe">${fmt(avail)}</div></div><div class="cc-stat"><div class="cc-stat-label">Fatura</div><div class="cc-stat-val warn">${dueText}</div></div>`;
+  const fillColor=pct>80?'#ff5e7a':pct>50?'#ffc542':'#3be8a0';
+  document.getElementById('progUsed').textContent=fmt(used)+' usado';
+  document.getElementById('progLimit').textContent='Limite: '+fmt(card.limit);
+  document.getElementById('progFill').style.cssText=`width:${pct}%;background:${fillColor}`;
+  const sorted=[...myTx].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const el=document.getElementById('cardTxList');
+  if(!sorted.length){el.innerHTML=`<div class="empty-state"><div class="empty-icon">🛒</div>Nenhuma compra este mês</div>`;return;}
+  el.innerHTML=sorted.map(t=>{
+    const cat=CATS_EXPENSE.find(c=>c.id===t.cat)||{emoji:'🛒',color:'#5b8ff9',label:'Compra'};
+    const ds=new Date(t.date).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});
+    return`<div class="tx-item"><div class="tx-icon" style="background:${cat.color}22">${cat.emoji}</div><div class="tx-info"><div class="tx-name">${t.name}</div><div class="tx-meta">${ds} · ${cat.label}</div></div><div class="tx-right"><div class="tx-amount out">-${fmt(t.amount)}</div></div><button class="tx-delete" onclick="deleteCardTx('${t.id}')">✕</button></div>`;
+  }).join('');
+}
+function deleteCardTx(id){cardTxs=cardTxs.filter(t=>t.id!==id);saveCtxs();renderCards();showToast('Compra removida');}
+function buildColorGrid(selId){document.getElementById('colorGrid').innerHTML=CARD_COLORS.map(c=>`<div class="color-dot ${c.id===selId?'selected':''}" style="background:${c.g}" onclick="pickCardColor('${c.id}')"></div>`).join('');}
+function pickCardColor(id){pickedColor=id;buildColorGrid(id);}
+function openAddCardModal(){editingCardId=null;document.getElementById('addCardTitle').innerHTML='<span>💳</span>Novo Cartão';document.getElementById('cardName').value='';document.getElementById('cardLimit').value='';document.getElementById('cardDue').value='';document.getElementById('cardSubmitBtn').textContent='Adicionar Cartão';document.getElementById('deleteCardBtn').style.display='none';pickedColor=CARD_COLORS[0].id;buildColorGrid(pickedColor);openModal('addCardModal');setTimeout(()=>document.getElementById('cardName').focus(),380);}
+function openEditCardModal(){const card=creditCards.find(c=>c.id===selectedCardId);if(!card)return;editingCardId=card.id;document.getElementById('addCardTitle').innerHTML='<span>✎</span>Editar Cartão';document.getElementById('cardName').value=card.name;document.getElementById('cardLimit').value=card.limit;document.getElementById('cardDue').value=card.due;document.getElementById('cardSubmitBtn').textContent='Salvar Alterações';document.getElementById('deleteCardBtn').style.display='block';pickedColor=card.color||CARD_COLORS[0].id;buildColorGrid(pickedColor);openModal('addCardModal');}
+function submitCard(){
+  const name=document.getElementById('cardName').value.trim();
+  const limit=parseFloat(document.getElementById('cardLimit').value);
+  const due=parseInt(document.getElementById('cardDue').value);
+  if(!name){showToast('⚠️ Informe o nome');return;}
+  if(!limit||limit<=0){showToast('⚠️ Informe o limite');return;}
+  if(!due||due<1||due>31){showToast('⚠️ Dia inválido (1-31)');return;}
+  if(editingCardId){creditCards=creditCards.map(c=>c.id===editingCardId?{...c,name,limit,due,color:pickedColor}:c);showToast('✅ Cartão atualizado!');}
+  else{const nc={id:'c'+Date.now(),name,limit,due,color:pickedColor};creditCards.push(nc);selectedCardId=nc.id;showToast('✅ Cartão adicionado!');}
+  saveCards();closeModal('addCardModal');renderCards();
+}
+function deleteCard(){if(!editingCardId)return;if(!confirm('Excluir cartão e todas as compras?'))return;cardTxs=cardTxs.filter(t=>t.cardId!==editingCardId);creditCards=creditCards.filter(c=>c.id!==editingCardId);if(selectedCardId===editingCardId)selectedCardId=creditCards.length?creditCards[0].id:null;saveCards();saveCtxs();closeModal('addCardModal');renderCards();showToast('Cartão excluído');}
+function openCardTxModal(){ctxCatSel=null;document.getElementById('ctxName').value='';document.getElementById('ctxAmount').value='';document.getElementById('ctxCatGrid').innerHTML=CATS_EXPENSE.map(c=>`<div class="cat-btn" id="cc_${c.id}" onclick="pickCtxCat('${c.id}')"><span class="cat-emoji">${c.emoji}</span><span class="cat-label">${c.label}</span></div>`).join('');openModal('cardTxModal');setTimeout(()=>document.getElementById('ctxName').focus(),380);}
+function pickCtxCat(id){ctxCatSel=id;document.querySelectorAll('#ctxCatGrid .cat-btn').forEach(b=>b.classList.remove('selected'));document.getElementById('cc_'+id)?.classList.add('selected');}
+function submitCardTx(){
+  const name=document.getElementById('ctxName').value.trim();
+  const amount=parseFloat(document.getElementById('ctxAmount').value);
+  if(!name){showToast('⚠️ Informe uma descrição');return;}
+  if(!amount||amount<=0){showToast('⚠️ Informe um valor válido');return;}
+  if(!ctxCatSel){showToast('⚠️ Selecione uma categoria');return;}
+  cardTxs.push({id:'ct'+Date.now(),cardId:selectedCardId,name,amount,cat:ctxCatSel,date:new Date().toISOString()});
+  saveCtxs();closeModal('cardTxModal');renderCards();showToast('✅ Compra adicionada!');
+}
+
+// ════════════════════════════════════════
+//  COFRINHO
+// ════════════════════════════════════════
+let editingCofreId=null, selectedBank='nubank';
+
+function renderCofre(){
+  // Summary
+  const totVal=cofrinhos.reduce((s,c)=>s+calcCofre(c).curVal,0);
+  const totInv=cofrinhos.reduce((s,c)=>s+c.amount,0);
+  const totGain=totVal-totInv;
+  const earnToday=cofrinhos.reduce((s,c)=>s+calcCofre(c).dailyYield,0);
+  const earnMonth=cofrinhos.reduce((s,c)=>s+calcCofre(c).gainMonth,0);
+
+  document.getElementById('cofreTotal').textContent=fmt(totVal);
+  document.getElementById('cofreEarnToday').textContent='+'+fmt(earnToday)+' rendido hoje';
+  document.getElementById('cofreGainTotal').textContent=fmtC(totGain);
+  document.getElementById('cofreGainMonth').textContent=fmtC(earnMonth);
+  document.getElementById('cofreCount').textContent=cofrinhos.length;
+
+  // Cards
+  const grid=document.getElementById('cofreGrid');
+  if(!cofrinhos.length){
+    grid.innerHTML=`<div class="empty-state"><div class="empty-icon">🐖</div>Nenhum cofrinho ainda<br><small style="margin-top:6px;display:block;color:var(--muted)">Adicione seu primeiro investimento em renda fixa!</small></div>`;
+    document.getElementById('rendCard').style.display='none';
+    return;
+  }
+
+  grid.innerHTML=cofrinhos.map(c=>{
+    const bank=getBank(c.bank);
+    const r=calcCofre(c);
+    const daysLeft=r.daysLeft;
+    const endStr=new Date(c.end).toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'2-digit'});
+    const plClass=r.gainTotal>=0?'var(--teal)':'var(--red)';
+    const barColor=r.progress>80?'#ff5e7a':r.progress>50?'#ffc542':'var(--teal)';
+
+    return`<div class="cofre-card">
+      <div class="cofre-card-header">
+        <div class="cofre-bank-icon" style="background:${bank.bg}">${bank.emoji}</div>
+        <div class="cofre-bank-info">
+          <div class="cofre-bank-name">${bank.name}</div>
+          <div class="cofre-bank-type">${bank.type} · ${c.name}</div>
+        </div>
+        <div class="cofre-bank-rate" style="background:${bank.accent}22;color:${bank.accent}">${c.rate}% a.a.</div>
+      </div>
+      <div class="cofre-card-body">
+        <div class="cofre-metric">
+          <div class="cofre-metric-label">Investido</div>
+          <div class="cofre-metric-val">${fmtC(c.amount)}</div>
+        </div>
+        <div class="cofre-metric">
+          <div class="cofre-metric-label">Saldo Atual</div>
+          <div class="cofre-metric-val" style="color:var(--teal)">${fmtC(r.curVal)}</div>
+        </div>
+        <div class="cofre-metric">
+          <div class="cofre-metric-label">Rendimento</div>
+          <div class="cofre-metric-val" style="color:${plClass}">+${fmtC(r.gainTotal)}</div>
+        </div>
+        <div class="cofre-metric">
+          <div class="cofre-metric-label">Hoje</div>
+          <div class="cofre-metric-val" style="color:var(--teal)">+${fmt(r.dailyYield)}</div>
+        </div>
+        <div class="cofre-metric">
+          <div class="cofre-metric-label">Este Mês</div>
+          <div class="cofre-metric-val" style="color:var(--green)">+${fmtC(r.gainMonth)}</div>
+        </div>
+        <div class="cofre-metric">
+          <div class="cofre-metric-label">Rentab.</div>
+          <div class="cofre-metric-val" style="color:var(--teal)">+${r.gainPct.toFixed(2)}%</div>
+        </div>
+      </div>
+      <div class="cofre-card-footer">
+        <div class="cofre-progress-wrap">
+          <div class="cofre-progress-label">
+            <span>${r.progress.toFixed(0)}% do prazo</span>
+            <span>${daysLeft}d restantes · ${endStr}</span>
+          </div>
+          <div class="cofre-bar"><div class="cofre-fill" style="width:${r.progress}%;background:${barColor}"></div></div>
+        </div>
+        <div class="cofre-actions-row">
+          <button class="cofre-btn-sm" style="background:var(--teal-dim);color:var(--teal)" onclick="openEditCofre('${c.id}')">✎</button>
+          <button class="cofre-btn-sm" style="background:var(--red-dim);color:var(--red)" onclick="confirmDeleteCofre('${c.id}')">✕</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Rendimentos do mês timeline
+  const rendCard=document.getElementById('rendCard');
+  rendCard.style.display='block';
+  const now=new Date();
+  const startMonth=new Date(now.getFullYear(),now.getMonth(),1);
+  // Build daily snapshots for first 5 days of month as preview
+  const days=Math.min(now.getDate(),7);
+  let rendItems=[];
+  cofrinhos.forEach(c=>{
+    const bank=getBank(c.bank);
+    const r=calcCofre(c);
+    rendItems.push({name:bank.name+' · '+c.name,color:bank.accent,val:r.gainMonth,daily:r.dailyYield,bank});
+  });
+  rendItems.sort((a,b)=>b.val-a.val);
+
+  document.getElementById('rendTimeline').innerHTML=rendItems.map(item=>`
+    <div class="rend-item">
+      <div class="rend-dot" style="background:${item.color}"></div>
+      <div class="rend-info">
+        <div class="rend-name">${item.name}</div>
+        <div class="rend-date">+${fmt(item.daily)} por dia</div>
+      </div>
+      <div class="rend-val">+${fmt(item.val)}</div>
+    </div>`).join('');
+}
+
+function openEditCofre(id){
+  const c=cofrinhos.find(x=>x.id===id);if(!c)return;
+  editingCofreId=id;
+  selectedBank=c.bank;
+  document.getElementById('addCofreTitle').innerHTML='<span>✏️</span>Editar Cofrinho';
+  document.getElementById('cofreName').value=c.name;
+  document.getElementById('cofreAmount').value=c.amount;
+  document.getElementById('cofreRate').value=c.rate;
+  document.getElementById('cofreStart').value=c.start;
+  document.getElementById('cofreEnd').value=c.end;
+  document.getElementById('cofreSubmitBtn').textContent='Salvar Alterações';
+  document.getElementById('deleteCofreBtn').style.display='block';
+  buildBankGrid(selectedBank);
+  openModal('addCofreModal');
+}
+
+function confirmDeleteCofre(id){
+  if(!confirm('Excluir este cofrinho?'))return;
+  cofrinhos=cofrinhos.filter(c=>c.id!==id);
+  saveCofre();renderCofre();renderHome();showToast('Cofrinho removido');
+}
+
+function deleteCofre(){
+  if(!editingCofreId)return;
+  if(!confirm('Excluir este cofrinho?'))return;
+  cofrinhos=cofrinhos.filter(c=>c.id!==editingCofreId);
+  saveCofre();closeModal('addCofreModal');renderCofre();renderHome();showToast('Cofrinho removido');
+}
+
+// Build bank preset grid in modal
+function buildBankGrid(selId){
+  document.getElementById('bankPresetGrid').innerHTML=BANK_PRESETS.map(b=>`
+    <div class="bank-preset ${b.id===selId?'selected':''}" onclick="pickBank('${b.id}')">
+      <span class="bank-preset-icon" style="font-size:1.5rem">${b.emoji}</span>
+      <span class="bank-preset-name">${b.name}</span>
+    </div>`).join('');
+}
+
+function pickBank(id){
+  selectedBank=id;
+  buildBankGrid(id);
+  const bank=getBank(id);
+  // Auto-fill rate if empty or was a preset default
+  const rateEl=document.getElementById('cofreRate');
+  if(!rateEl.value||parseFloat(rateEl.value)===getBank(selectedBank).defaultRate){
+    rateEl.value=bank.defaultRate;
+  }
+  // Update info box
+  document.getElementById('cofreInfoBox').textContent=`💡 ${bank.name}: ${bank.type} — taxa sugerida ${bank.defaultRate}% a.a. (ajuste conforme o produto real)`;
+}
+
+function openAddCofreModal(){
+  editingCofreId=null;
+  selectedBank='nubank';
+  document.getElementById('addCofreTitle').innerHTML='<span>🐖</span>Novo Cofrinho';
+  document.getElementById('cofreName').value='';
+  document.getElementById('cofreAmount').value='';
+  document.getElementById('cofreRate').value=getBank('nubank').defaultRate;
+  document.getElementById('cofreStart').value=new Date().toISOString().slice(0,10);
+  document.getElementById('cofreEnd').value='';
+  document.getElementById('cofreSubmitBtn').textContent='Adicionar Cofrinho';
+  document.getElementById('deleteCofreBtn').style.display='none';
+  document.getElementById('cofreInfoBox').textContent=`💡 Nubank: CDB 100% CDI — taxa sugerida 13.5% a.a. (ajuste conforme o produto real)`;
+  buildBankGrid('nubank');
+  openModal('addCofreModal');
+  setTimeout(()=>document.getElementById('cofreName').focus(),380);
+}
+
+function submitCofre(){
+  const name=document.getElementById('cofreName').value.trim();
+  const amount=parseFloat(document.getElementById('cofreAmount').value);
+  const rate=parseFloat(document.getElementById('cofreRate').value);
+  const start=document.getElementById('cofreStart').value;
+  const end=document.getElementById('cofreEnd').value;
+  if(!name){showToast('⚠️ Informe o nome');return;}
+  if(!amount||amount<=0){showToast('⚠️ Informe o valor investido');return;}
+  if(!rate||rate<=0){showToast('⚠️ Informe a taxa de rendimento');return;}
+  if(!start){showToast('⚠️ Informe a data de início');return;}
+  if(!end){showToast('⚠️ Informe o vencimento');return;}
+  if(new Date(end)<=new Date(start)){showToast('⚠️ Vencimento deve ser após o início');return;}
+
+  if(editingCofreId){
+    cofrinhos=cofrinhos.map(c=>c.id===editingCofreId?{...c,bank:selectedBank,name,amount,rate,start,end}:c);
+    showToast('✅ Cofrinho atualizado!');
+  }else{
+    cofrinhos.push({id:'cf'+Date.now(),bank:selectedBank,name,amount,rate,start,end});
+    showToast('✅ Cofrinho adicionado!');
+  }
+  saveCofre();closeModal('addCofreModal');renderCofre();renderHome();
+}
+
+// ════════════════════════════════════════
+//  KEYBOARD
+// ════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')['txModal','addCardModal','cardTxModal','addCofreModal'].forEach(closeModal);
+});
+
+// ════════════════════════════════════════
+//  PWA — MANIFEST + SERVICE WORKER + INSTALL
+// ════════════════════════════════════════
+
+// 1. Generate SVG icon as data URL
+const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#0f0f13"/>
+  <rect width="512" height="512" rx="110" fill="url(#g)"/>
+  <defs>
+    <radialGradient id="g" cx="70%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#1e2e28"/>
+      <stop offset="100%" stop-color="#0f0f13"/>
+    </radialGradient>
+  </defs>
+  <!-- Pig body -->
+  <ellipse cx="256" cy="290" rx="130" ry="110" fill="#2de0c4" opacity=".15"/>
+  <ellipse cx="256" cy="285" rx="115" ry="100" fill="#2de0c4" opacity=".22"/>
+  <!-- Pig face -->
+  <circle cx="256" cy="268" r="88" fill="#2de0c4" opacity=".9"/>
+  <!-- Snout -->
+  <ellipse cx="256" cy="318" rx="38" ry="26" fill="#0f9e84"/>
+  <circle cx="243" cy="318" r="7" fill="#0a6e5c"/>
+  <circle cx="269" cy="318" r="7" fill="#0a6e5c"/>
+  <!-- Eyes -->
+  <circle cx="224" cy="250" r="10" fill="#0f0f13"/>
+  <circle cx="288" cy="250" r="10" fill="#0f0f13"/>
+  <circle cx="227" cy="247" r="3" fill="#fff"/>
+  <circle cx="291" cy="247" r="3" fill="#fff"/>
+  <!-- Ears -->
+  <ellipse cx="182" cy="205" rx="28" ry="36" fill="#2de0c4" opacity=".9" transform="rotate(-15 182 205)"/>
+  <ellipse cx="330" cy="205" rx="28" ry="36" fill="#2de0c4" opacity=".9" transform="rotate(15 330 205)"/>
+  <ellipse cx="182" cy="207" rx="16" ry="22" fill="#1aad94" transform="rotate(-15 182 207)"/>
+  <ellipse cx="330" cy="207" rx="16" ry="22" fill="#1aad94" transform="rotate(15 330 207)"/>
+  <!-- Coin slot -->
+  <rect x="230" y="178" width="52" height="10" rx="5" fill="#0a6e5c"/>
+  <!-- R$ label -->
+  <text x="256" y="420" font-family="sans-serif" font-size="56" font-weight="800" fill="#2de0c4" text-anchor="middle" opacity=".9">R$</text>
+</svg>`;
+
+const iconDataUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgIcon)));
+
+// 2. Set apple touch icon
+document.getElementById('appleIcon').href = iconDataUrl;
+
+// 3. Build and inject manifest as blob URL
+const manifest = {
+  name: 'MeuDinheiro',
+  short_name: 'MeuDinheiro',
+  description: 'Controle seus gastos, cartões e cofrinhos',
+  start_url: './',
+  display: 'standalone',
+  background_color: '#0f0f13',
+  theme_color: '#0f0f13',
+  orientation: 'portrait',
+  icons: [
+    {src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable'},
+    {src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable'},
+  ]
+};
+const manifestBlob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+document.getElementById('manifestLink').href = URL.createObjectURL(manifestBlob);
+
+// 4. Register Service Worker (inline blob)
+const swCode = `
+const CACHE='meudinheiro-v1';
+const ASSETS=[self.location.href];
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',e=>{
+  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+});
+self.addEventListener('fetch',e=>{
+  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{
+    const clone=res.clone();
+    caches.open(CACHE).then(c=>c.put(e.request,clone));
+    return res;
+  }).catch(()=>caches.match(e.request))));
+});
+`;
+if('serviceWorker' in navigator) {
+  const swBlob = new Blob([swCode], {type:'application/javascript'});
+  const swUrl  = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swUrl).then(()=>{
+    console.log('MeuDinheiro SW registrado ✅');
+  }).catch(err=>console.log('SW erro:',err));
+}
+
+// 5. PWA Install Banner logic
+let deferredPrompt = null;
+let bannerDismissed = localStorage.getItem('md_pwa_dismissed') === '1';
+let isInstalled = window.matchMedia('(display-mode: standalone)').matches
+               || window.navigator.standalone === true;
+
+// Android Chrome native install prompt
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if(!isInstalled && !bannerDismissed) showBanner();
+});
+
+// Detect if already installed
+if(isInstalled) {
+  console.log('MeuDinheiro já está instalado como PWA');
+} else if(!bannerDismissed) {
+  // Show banner after 3s if not iOS (iOS gets it via instructions)
+  setTimeout(showBanner, 3000);
+}
+
+function showBanner(){
+  document.getElementById('pwaBanner').classList.add('show');
+}
+function dismissBanner(){
+  document.getElementById('pwaBanner').classList.remove('show');
+  localStorage.setItem('md_pwa_dismissed','1');
+}
+
+function showInstallInstructions(){
+  dismissBanner();
+  // Detect OS
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isAndroid = /android/i.test(navigator.userAgent);
+
+  // If Android Chrome has native prompt, use it
+  if(deferredPrompt && isAndroid){
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(choice=>{
+      deferredPrompt=null;
+      if(choice.outcome==='accepted') showToast('✅ App instalado com sucesso!');
+    });
+    return;
+  }
+
+  // Otherwise show instructions modal with right OS tab pre-selected
+  document.getElementById('pwaModal').classList.add('open');
+  if(isIOS) switchOS('ios');
+  else switchOS('android');
+}
+
+function closePwaModal(){
+  document.getElementById('pwaModal').classList.remove('open');
+}
+
+function switchOS(os){
+  document.getElementById('stepsIOS').style.display     = os==='ios'     ? 'flex' : 'none';
+  document.getElementById('stepsAndroid').style.display = os==='android' ? 'flex' : 'none';
+  document.getElementById('tabIOS').classList.toggle('active',     os==='ios');
+  document.getElementById('tabAndroid').classList.toggle('active', os==='android');
+}
+
+// Listen for successful install
+window.addEventListener('appinstalled', () => {
+  showToast('🎉 MeuDinheiro instalado com sucesso!');
+  dismissBanner();
+});
+
+// ════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════
+renderHome();
+</script>
+</body>
+</html>
